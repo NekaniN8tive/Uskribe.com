@@ -1,0 +1,64 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+model User {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  clerkId    String?  @unique
+  customerId String?  @unique
+  subscriptions Subscription[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Subscription {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stripeSubId       String?  @unique
+  productId         String?
+  priceId           String?
+  status            String
+  currentPeriodEnd  DateTime
+  cancelAtPeriodEnd Boolean   @default(false)
+  trialEnd          DateTime?
+  provider          Provider  @default(STRIPE)
+  providerRef       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Provider {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  category    Category
+  platforms   String[]
+  website     String?
+  helpUrl     String?
+  logoUrl     String?
+  popularity  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  instructions ProviderInstruction[]
+  aliases     ProviderAlias[]
+}
+
+model ProviderInstruction {
+  id          String   @id @default(cuid())
+  providerId  String
+  provider    Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  platform    String
+  steps       Json
+  deepLink    String?
+}
+
+model ProviderAlias {
+  id          String   @id @default(cuid())
+  providerId  String
+  provider    Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  alias       String   @unique
+}
+
+enum Provider { STRIPE APPLE GOOGLE PAYPAL OTHER }
+enum Category { VIDEO MUSIC PRODUCTIVITY STORAGE EDUCATION AI GAMING OTHER }
